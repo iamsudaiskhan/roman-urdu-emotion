@@ -1,5 +1,7 @@
 # Roman Urdu emotion detection
 
+[![tests](https://github.com/iamsudaiskhan/roman-urdu-emotion/actions/workflows/tests.yml/badge.svg)](https://github.com/iamsudaiskhan/roman-urdu-emotion/actions/workflows/tests.yml)
+
 Finds the main emotion in a comment written in Roman Urdu or mixed Urdu and English: **angry, fear, happy, neutral, sad or surprise**. It also shows which words led to the answer.
 
 ![The demo page](docs/demo.png)
