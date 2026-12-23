@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roman Urdu emotion detection</title>
+<style>
+  :root { --ink:#17211d; --soft:#5c6a63; --line:#d7dfda; --bg:#f6f8f6; --main:#0b6e4f; --down:#b4532a; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, sans-serif }
+  main { max-width:680px; margin:0 auto; padding:40px 16px }
+  h1 { font-size:26px; margin:0 0 4px } p { margin:0 0 20px; color:var(--soft) }
+  textarea { width:100%; min-height:88px; padding:12px; font:inherit; border:1px solid #9fb0a7; border-radius:8px; background:#fff }
+  button { font:inherit; border-radius:8px; cursor:pointer; padding:8px 14px }
+  #go { background:var(--main); color:#fff; border:0; margin:10px 0 0 }
+  .try { background:none; border:1px solid var(--line); color:var(--soft); margin:10px 0 0 6px; font-size:14px }
+  h2 { font-size:15px; margin:28px 0 8px }
+  .row { display:grid; grid-template-columns:80px 1fr 48px; gap:10px; align-items:center; margin:6px 0 }
+  .track { background:#e6ece8; border-radius:4px; height:14px } .fill { background:#8fb5a5; height:100%; border-radius:4px }
+  .top .fill { background:var(--main) } .top { font-weight:600 } .num { text-align:right; font-variant-numeric:tabular-nums }
+  #words span { display:inline-block; padding:2px 7px; margin:3px; border-radius:6px; border:1px solid var(--line); background:#fff }
+  #words small { color:var(--soft); margin-left:5px } #error { color:var(--down) }
+</style>
+<main>
+  <h1>Roman Urdu emotion detection</h1>
+  <p>Type a comment in Roman Urdu, or Urdu mixed with English.</p>
+  <label for="text" hidden>Comment</label>
+  <textarea id="text" maxlength="1000">yaar aaj bohat khush hun, match jeet gaye hum</textarea>
+  <button id="go">Find emotion</button><button class="try">mujhe bohat ghussa aa raha hai is hakoomat pe</button><button class="try">yeh gaana sun ke rona aa gaya</button>
+  <p id="error" role="alert"></p>
+  <section id="out" hidden>
+    <h2>Probability of each emotion</h2><div id="bars"></div>
+    <h2 id="why"></h2><div id="words"></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id), pct = x => (x * 100).toFixed(0) + "%";
+function make(tag, cls, text) { const e = document.createElement(tag); e.className = cls || ""; e.textContent = text ?? ""; return e; }
+async function run() {
+  $("error").textContent = "";
+  try {
+    const res = await fetch("/predict", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ text:$("text").value }) });
+    const r = await res.json();
+    if (!res.ok) throw new Error(typeof r.detail === "string" ? r.detail : "Please type a comment first.");
+    $("bars").replaceChildren(...Object.entries(r.probabilities).sort((a, b) => b[1] - a[1]).map(([name, p]) => {
+      const row = make("div", "row" + (name === r.emotion ? " top" : "")), track = make("div", "track"), fill = make("div", "fill");
+      fill.style.width = pct(p); track.append(fill); row.append(make("span", "", name), track, make("span", "num", pct(p))); return row;
+    }));
+    $("why").textContent = `Change in "${r.emotion}" (in points) if a word is removed`;
+    $("words").replaceChildren(...r.words.map(w => {
+      const s = make("span", "", w.word), a = Math.min(Math.abs(w.effect) * 2, .5);
+      s.style.background = w.effect >= 0 ? `rgba(11,110,79,${a})` : `rgba(180,83,42,${a})`;
+      const points = Math.round(w.effect * 100);
+      s.append(make("small", "", (points > 0 ? "-" : points < 0 ? "+" : "") + Math.abs(points))); return s;
+    }));
+    $("out").hidden = false;
+  } catch (e) { $("out").hidden = true; $("error").textContent = e.message; }
+}
+$("go").onclick = run;
+document.querySelectorAll(".try").forEach(b => b.onclick = () => { $("text").value = b.textContent; run(); });
+</script>
+</html>
